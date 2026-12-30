@@ -7,9 +7,9 @@
 
 ## 2. Document Ingestion (`document-ingestion`)
 
-- [ ] 2.1 Implement the `DocumentLoader` protocol and plain text / Markdown loaders (`src/doc_extraction/loaders/text.py`, `markdown.py`) with raw string support and heading/key-value structural cue extraction; verify with `pytest tests/test_loaders_text.py`.
-- [ ] 2.2 Implement PDF, DOCX, and HTML loaders (`src/doc_extraction/loaders/pdf.py`, `docx.py`, `html.py`) extracting normalized text plus heading/table cues and raising `EmptyDocumentError` on empty/unreadable content; verify with fixture-based unit tests in `tests/test_loaders_formats.py`.
-- [ ] 2.3 Implement the unified `load_document(source)` dispatcher (`src/doc_extraction/loaders/__init__.py`) handling raw strings, supported extensions, `FileNotFoundError`, and `UnsupportedDocumentFormatError`; verify with `pytest tests/test_loaders_dispatch.py`.
+- [x] 2.1 Implement the `DocumentLoader` protocol and plain text / Markdown loaders (`src/doc_extraction/loaders/text.py`, `markdown.py`) with raw string support and heading/key-value structural cue extraction; verify with `pytest tests/test_loaders_text.py`.
+- [x] 2.2 Implement PDF, DOCX, and HTML loaders (`src/doc_extraction/loaders/pdf.py`, `docx.py`, `html.py`) extracting normalized text plus heading/table cues and raising `EmptyDocumentError` on empty/unreadable content; verify with fixture-based unit tests in `tests/test_loaders_formats.py`.
+- [x] 2.3 Implement the unified `load_document(source)` dispatcher (`src/doc_extraction/loaders/__init__.py`) handling raw strings, supported extensions, `FileNotFoundError`, and `UnsupportedDocumentFormatError`; verify with `pytest tests/test_loaders_dispatch.py`.
 
 ## 3. Schema Adapters & Persistence (`schema-adapters`)
 
