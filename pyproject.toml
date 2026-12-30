@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doc-extraction"
+version = "0.1.0"
+description = "Automated per-document extraction schema discovery and structured extraction built on google/langextract."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "langextract>=1.0.0",
+    "pydantic>=2.0.0",
+    "pypdf>=4.0.0",
+    "python-docx>=1.1.0",
+    "beautifulsoup4>=4.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

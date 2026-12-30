@@ -2,8 +2,8 @@
 
 ## 1. Project Scaffolding & Core Models
 
-- [ ] 1.1 Create `pyproject.toml` (library-only, no `[project.scripts]` CLI entry points) and `src/doc_extraction/` package layout with dependencies (`langextract`, `pydantic`, `pypdf`, `python-docx`, `beautifulsoup4`, `pytest`); verify editable install (`pip install -e ".[dev]"`) succeeds and `pyproject.toml` defines no CLI scripts.
-- [ ] 1.2 Implement core data models in `src/doc_extraction/models.py` (`Document`, `DocumentMetadata`, `SchemaField`, `SchemaExample`, `ExtractionSchema`, `LangExtractConfig`, `ExtractedItem`, `ExtractionResult`, and typed exceptions `UnsupportedDocumentFormatError`, `EmptyDocumentError`) and verify with unit tests in `tests/test_models.py` (`pytest tests/test_models.py`).
+- [x] 1.1 Create `pyproject.toml` (library-only, no `[project.scripts]` CLI entry points) and `src/doc_extraction/` package layout with dependencies (`langextract`, `pydantic`, `pypdf`, `python-docx`, `beautifulsoup4`, `pytest`); verify editable install (`pip install -e ".[dev]"`) succeeds and `pyproject.toml` defines no CLI scripts.
+- [x] 1.2 Implement core data models in `src/doc_extraction/models.py` (`Document`, `DocumentMetadata`, `SchemaField`, `SchemaExample`, `ExtractionSchema`, `LangExtractConfig`, `ExtractedItem`, `ExtractionResult`, and typed exceptions `UnsupportedDocumentFormatError`, `EmptyDocumentError`) and verify with unit tests in `tests/test_models.py` (`pytest tests/test_models.py`).
 
 ## 2. Document Ingestion (`document-ingestion`)
 
