@@ -32,4 +32,4 @@
 
 ## 6. End-to-End Integration & Validation
 
-- [ ] 6.1 Add cross-stage integration tests (`tests/test_integration.py`) covering multi-format document ingestion -> Stage 1 (`deterministic`, mocked `llm`, mocked `hybrid`) -> programmatic schema edit & disk round-trip -> Stage 2 mocked `langextract` extraction -> JSON/CSV export, and verify the full suite passes (`pytest`).
+- [x] 6.1 Add cross-stage integration tests (`tests/test_integration.py`) covering multi-format document ingestion -> Stage 1 (`deterministic`, mocked `llm`, mocked `hybrid`) -> programmatic schema edit & disk round-trip -> Stage 2 mocked `langextract` extraction -> JSON/CSV export, and verify the full suite passes (`pytest`).
