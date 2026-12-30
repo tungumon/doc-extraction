@@ -16,6 +16,44 @@ A Python library built on top of [`google/langextract`](https://github.com/googl
 pip install -e ".[dev]"
 ```
 
+## API Key & Model Provider Setup
+
+`doc_extraction` delegates LLM client creation to `google/langextract`'s provider factory in both Stage 1 (`llm` / `hybrid`) and Stage 2 (`extract`). Based on `model_id`, `langextract` auto-selects the client and resolves credentials in this order:
+
+1. **Environment variables** (picked up automatically when `api_key` is omitted):
+   ```bash
+   # Gemini (default model_id="gemini-3.5-flash")
+   export GEMINI_API_KEY="your-gemini-key"
+   # or: export LANGEXTRACT_API_KEY="your-key"
+
+   # OpenAI (requires: pip install "langextract[openai]")
+   export OPENAI_API_KEY="your-openai-key"
+
+   # Ollama (local, no API key required)
+   export OLLAMA_BASE_URL="http://localhost:11434"
+   ```
+2. **Explicit arguments** passed to `discover_schema(...)` or `extract(...)`:
+   ```python
+   # Cloud provider with explicit api_key
+   schema = discover_schema(doc, strategy="hybrid", model_id="gemini-3.5-flash", api_key="your-key")
+   result = extract(doc, schema, model_id="gemini-3.5-flash", api_key="your-key")
+
+   # Local Ollama
+   schema = discover_schema(doc, strategy="llm", model_id="gemma2:2b", model_url="http://localhost:11434")
+   result = extract(doc, schema, model_id="gemma2:2b", model_url="http://localhost:11434")
+
+   # OpenAI-compatible or custom provider kwargs / pre-built langextract model
+   schema = discover_schema(
+       doc,
+       strategy="llm",
+       model_id="my-model",
+       provider="openai",
+       provider_kwargs={"api_key": "sk-...", "base_url": "https://..."},
+   )
+   ```
+
+> **Note:** `strategy="deterministic"` runs completely offline with zero LLM calls and requires no API keys.
+
 ## Quick Start
 
 ### 1. Stage 1 -> Inspect / Edit Schema -> Stage 2 Extraction
