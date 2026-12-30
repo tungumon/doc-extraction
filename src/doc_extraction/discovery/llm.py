@@ -8,7 +8,9 @@ from typing import Any, Callable
 
 from langextract import factory as lx_factory
 
+from doc_extraction.discovery.base import filter_grounded_examples
 from doc_extraction.models import Document, ExtractionSchema
+from doc_extraction.providers import provider_supports_output_schema
 
 DEFAULT_MODEL_ID = "gemini-3.5-flash"
 DEFAULT_MAX_SAMPLE_CHARS = 12_000
@@ -55,6 +57,7 @@ def _build_discovery_prompt(
     instructions: str | None = None,
     max_fields: int | None = None,
     candidate_context: str | None = None,
+    include_examples: bool = False,
 ) -> str:
     lines = [
         "You are an expert information-extraction architect.",
@@ -74,9 +77,28 @@ def _build_discovery_prompt(
         '      "required": true|false,',
         '      "enum": null or ["allowed1", "allowed2"]',
         "    }",
-        "  ]",
-        "}",
+        "  ]" + ("," if include_examples else ""),
     ]
+    if include_examples:
+        lines.extend(
+            [
+                '  "examples": [',
+                "    {",
+                '      "text": "<short verbatim excerpt from the document>",',
+                '      "extractions": [',
+                '        {"field": "<matching_field_name>", "text": "<exact verbatim substring from text>"}',
+                "      ]",
+                "    }",
+                "  ]",
+            ]
+        )
+    lines.append("}")
+
+    if include_examples:
+        lines.append(
+            "\nInclude 1-2 short grounded examples in `examples`. Every extraction's `text` "
+            "MUST be an exact verbatim substring of that example's `text` in order of appearance."
+        )
     if max_fields is not None:
         lines.append(f"\nLimit the schema to at most {max_fields} fields.")
     if instructions:
@@ -108,6 +130,7 @@ class LLMStrategy:
         model: Any | None = None,
         llm_caller: Callable[[str], str] | None = None,
         max_sample_chars: int = DEFAULT_MAX_SAMPLE_CHARS,
+        generate_examples: bool | None = None,
     ) -> None:
         self.model_id = model_id
         self.api_key = api_key
@@ -117,6 +140,13 @@ class LLMStrategy:
         self._model = model
         self._llm_caller = llm_caller
         self.max_sample_chars = max_sample_chars
+        self.generate_examples = generate_examples
+
+    def _should_generate_examples(self, override: bool | None) -> bool:
+        effective = self.generate_examples if override is None else override
+        if effective is not None:
+            return effective
+        return not provider_supports_output_schema(self.model_id, self.provider)
 
     def _call_llm(self, prompt: str) -> str:
         if self._llm_caller is not None:
@@ -148,8 +178,10 @@ class LLMStrategy:
         *,
         instructions: str | None = None,
         max_fields: int | None = None,
+        generate_examples: bool | None = None,
         candidate_context: str | None = None,
     ) -> ExtractionSchema:
+        include_examples = self._should_generate_examples(generate_examples)
         sampled = sample_document_text(document.text, max_chars=self.max_sample_chars)
         prompt = _build_discovery_prompt(
             document,
@@ -157,10 +189,13 @@ class LLMStrategy:
             instructions=instructions,
             max_fields=max_fields,
             candidate_context=candidate_context,
+            include_examples=include_examples,
         )
         raw_response = self._call_llm(prompt)
         parsed = _extract_json_object(raw_response)
         schema = ExtractionSchema.model_validate(parsed)
         if max_fields is not None and max_fields > 0:
             schema.fields = schema.fields[:max_fields]
+        if schema.examples:
+            schema.examples = filter_grounded_examples(schema.examples)
         return schema

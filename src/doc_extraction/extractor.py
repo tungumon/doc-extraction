@@ -16,6 +16,7 @@ from doc_extraction.models import (
     ExtractionSchema,
     LangExtractConfig,
 )
+from doc_extraction.providers import provider_supports_output_schema
 
 
 def _normalize_extractions(
@@ -55,7 +56,7 @@ class Extractor:
         model_id: str = DEFAULT_MODEL_ID,
         api_key: str | None = None,
         model_url: str | None = None,
-        include_output_schema: bool = True,
+        include_output_schema: bool | None = None,
         default_langextract_kwargs: dict[str, Any] | None = None,
     ) -> None:
         self.model_id = model_id
@@ -74,18 +75,6 @@ class Extractor:
     ) -> ExtractionResult:
         """Run google/langextract on `document` using `schema` (Stage 1 optional)."""
         doc = load_document(document)
-        if isinstance(schema, ExtractionSchema):
-            schema_name = schema.name
-            lx_config = schema.to_langextract(
-                include_output_schema=self.include_output_schema
-            )
-        elif isinstance(schema, LangExtractConfig):
-            schema_name = "custom_langextract_config"
-            lx_config = schema
-        else:
-            raise TypeError(
-                f"Expected ExtractionSchema or LangExtractConfig, got {type(schema).__name__!r}."
-            )
 
         call_kwargs: dict[str, Any] = dict(self.default_langextract_kwargs)
         call_kwargs.setdefault("model_id", self.model_id)
@@ -95,10 +84,45 @@ class Extractor:
             call_kwargs.setdefault("model_url", self.model_url)
         call_kwargs.update(langextract_kwargs)
 
+        effective_model_id = call_kwargs.get("model_id")
+        config_obj = call_kwargs.get("config")
+        effective_provider = getattr(config_obj, "provider", None) if config_obj is not None else None
+        if config_obj is not None and getattr(config_obj, "model_id", None):
+            effective_model_id = config_obj.model_id
+
+        if self.include_output_schema is None:
+            use_output_schema = provider_supports_output_schema(
+                effective_model_id,
+                effective_provider,
+            )
+        else:
+            use_output_schema = self.include_output_schema
+
+        if isinstance(schema, ExtractionSchema):
+            schema_name = schema.name
+            lx_config = schema.to_langextract(
+                include_output_schema=use_output_schema
+            )
+        elif isinstance(schema, LangExtractConfig):
+            schema_name = "custom_langextract_config"
+            lx_config = schema
+        else:
+            raise TypeError(
+                f"Expected ExtractionSchema or LangExtractConfig, got {type(schema).__name__!r}."
+            )
+
         if lx_config.examples:
             call_kwargs.setdefault("examples", lx_config.examples)
-        if lx_config.output_schema is not None:
+        if use_output_schema and lx_config.output_schema is not None:
             call_kwargs.setdefault("output_schema", lx_config.output_schema)
+
+        if "output_schema" not in call_kwargs and not call_kwargs.get("examples"):
+            raise ValueError(
+                f"Model/provider '{effective_model_id or effective_provider}' does not use "
+                "`output_schema`, so google/langextract requires at least one few-shot "
+                "SchemaExample. Generate examples in Stage 1 with `generate_examples=True` "
+                "(auto-enabled for Ollama) or attach SchemaExample entries to `schema.examples`."
+            )
 
         annotated = lx.extract(
             text_or_documents=doc.text,
@@ -131,7 +155,7 @@ def extract(
     model_id: str = DEFAULT_MODEL_ID,
     api_key: str | None = None,
     model_url: str | None = None,
-    include_output_schema: bool = True,
+    include_output_schema: bool | None = None,
     grounded_only: bool = False,
     **langextract_kwargs: Any,
 ) -> ExtractionResult:

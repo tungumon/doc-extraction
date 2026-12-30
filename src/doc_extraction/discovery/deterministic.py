@@ -5,7 +5,15 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from doc_extraction.models import Document, ExtractionSchema, FieldType, SchemaField
+from doc_extraction.discovery.base import filter_grounded_examples
+from doc_extraction.models import (
+    Document,
+    ExtractionSchema,
+    FieldType,
+    SchemaExample,
+    SchemaExampleExtraction,
+    SchemaField,
+)
 
 _DATE_RE = re.compile(
     r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}|"
@@ -54,6 +62,51 @@ def _infer_value_type(value: str) -> FieldType:
     return "string"
 
 
+def _synthesize_deterministic_examples(
+    document: Document,
+    fields: list[SchemaField],
+    max_excerpt_chars: int = 600,
+) -> list[SchemaExample]:
+    """Build a grounded SchemaExample directly from verbatim document matches."""
+    excerpt = document.text[:max_excerpt_chars].strip()
+    if not excerpt:
+        return []
+
+    field_names = {f.name for f in fields}
+    extractions: list[SchemaExampleExtraction] = []
+    used_spans: set[tuple[str, str]] = set()
+
+    def _add_extraction(field_name: str, matched_text: str) -> None:
+        if field_name not in field_names or not matched_text:
+            return
+        if matched_text not in excerpt:
+            return
+        key = (field_name, matched_text)
+        if key in used_spans:
+            return
+        used_spans.add(key)
+        extractions.append(SchemaExampleExtraction(field=field_name, text=matched_text))
+
+    # 1. Key-value matches appearing in the excerpt
+    for raw_key, raw_val in document.metadata.key_values.items():
+        _add_extraction(_slugify(raw_key), raw_val)
+
+    # 2. Regex entity matches appearing in the excerpt
+    regex_targets = (
+        ("date", _DATE_RE),
+        ("email", _EMAIL_RE),
+        ("url", _URL_RE),
+        ("monetary_amount", _CURRENCY_RE),
+        ("percentage", _PERCENT_RE),
+    )
+    for field_name, pattern in regex_targets:
+        match = pattern.search(excerpt)
+        if match:
+            _add_extraction(field_name, match.group(0))
+
+    return filter_grounded_examples([SchemaExample(text=excerpt, extractions=extractions)])
+
+
 class DeterministicStrategy:
     """Zero-LLM heuristic strategy using structural cues, regexes, and keywords."""
 
@@ -63,6 +116,7 @@ class DeterministicStrategy:
         *,
         instructions: str | None = None,
         max_fields: int | None = None,
+        generate_examples: bool | None = None,
     ) -> ExtractionSchema:
         fields: list[SchemaField] = []
         seen: set[str] = set()
@@ -149,9 +203,16 @@ class DeterministicStrategy:
         if instructions:
             prompt_parts.append(f"Additional guidance: {instructions}")
 
+        examples = (
+            _synthesize_deterministic_examples(document, fields)
+            if generate_examples is True
+            else []
+        )
+
         return ExtractionSchema(
             name="deterministic_schema",
             description=f"Heuristically inferred schema for {document.metadata.format} document.",
             prompt_description=" ".join(prompt_parts),
             fields=fields,
+            examples=examples,
         )

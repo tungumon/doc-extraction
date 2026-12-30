@@ -2,6 +2,12 @@
 
 A Python library built on top of [`google/langextract`](https://github.com/google/langextract) that adds a decoupled preceding stage to automatically analyze any unstructured document and generate an editable, tool-agnostic extraction schema.
 
+## Motivation
+
+Sometimes you just want to turn unstructured documents into structured data for your database without hand-writing extraction schemas from scratch every time—especially when you deal with a wide variety of document types.
+
+`doc-extraction` bridges that gap by inspecting each document first to propose a ready-to-use extraction schema that you can inspect, tweak programmatically, export to JSON/CSV, and feed straight into `google/langextract` (or skip Stage 1 whenever you already have a schema). The extracted results are returned as plain Python objects so you can insert them into your relational database, save them as JSON/CSV, or wire them into whatever pipeline comes next.
+
 ## Features
 
 - **Library-only Python API** (no CLI) returning in-memory Python objects so downstream persistence (JSON, CSV, relational DBs, etc.) stays completely open.
@@ -110,3 +116,16 @@ schema = discover_schema(
 )
 lx_config = schema.to_langextract()
 ```
+
+### 4. Seamless Local Ollama Workflow
+
+When targeting an Ollama model (such as `gemma2:2b`), Stage 1 automatically synthesizes grounded few-shot `SchemaExample` entries and Stage 2 automatically omits `output_schema` (which `google/langextract`'s Ollama provider does not support):
+
+```python
+from doc_extraction import discover_schema, extract
+
+doc = "Invoice Number: INV-42\nVendor: Acme Corp\nTotal: $1,200.00\n"
+schema = discover_schema(doc, strategy="hybrid", model_id="gemma2:2b", model_url="http://localhost:11434")
+result = extract(doc, schema, model_id="gemma2:2b", model_url="http://localhost:11434")
+```
+

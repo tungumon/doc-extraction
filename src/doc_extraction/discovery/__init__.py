@@ -9,6 +9,7 @@ from doc_extraction.discovery.base import (
     VALID_STRATEGIES,
     SchemaStrategy,
     StrategyType,
+    filter_grounded_examples,
 )
 from doc_extraction.discovery.deterministic import DeterministicStrategy
 from doc_extraction.discovery.hybrid import HybridStrategy
@@ -32,6 +33,7 @@ def _resolve_strategy(
     model: Any | None = None,
     llm_caller: Callable[[str], str] | None = None,
     max_sample_chars: int = DEFAULT_MAX_SAMPLE_CHARS,
+    generate_examples: bool | None = None,
 ) -> SchemaStrategy:
     if isinstance(strategy, SchemaStrategy) and not isinstance(strategy, (str, StrategyType)):
         return strategy
@@ -58,6 +60,7 @@ def _resolve_strategy(
             model=model,
             llm_caller=llm_caller,
             max_sample_chars=max_sample_chars,
+            generate_examples=generate_examples,
         )
     if strategy_key == StrategyType.HYBRID.value:
         return HybridStrategy(
@@ -69,6 +72,7 @@ def _resolve_strategy(
             model=model,
             llm_caller=llm_caller,
             max_sample_chars=max_sample_chars,
+            generate_examples=generate_examples,
         )
 
     raise ValueError(
@@ -91,11 +95,13 @@ class SchemaGenerator:
         model: Any | None = None,
         llm_caller: Callable[[str], str] | None = None,
         max_sample_chars: int = DEFAULT_MAX_SAMPLE_CHARS,
+        generate_examples: bool | None = None,
     ) -> None:
         if strategy is None:
             raise ValueError(
                 f"`strategy` is required. Choose one of: {', '.join(VALID_STRATEGIES)}."
             )
+        self.generate_examples = generate_examples
         self.strategy_impl = _resolve_strategy(
             strategy,
             model_id=model_id,
@@ -106,6 +112,7 @@ class SchemaGenerator:
             model=model,
             llm_caller=llm_caller,
             max_sample_chars=max_sample_chars,
+            generate_examples=generate_examples,
         )
 
     def generate(
@@ -114,13 +121,18 @@ class SchemaGenerator:
         *,
         instructions: str | None = None,
         max_fields: int | None = None,
+        generate_examples: bool | None = None,
     ) -> ExtractionSchema:
         """Load (if needed) and generate an ExtractionSchema for a single document."""
         doc = load_document(document)
+        effective_examples = (
+            self.generate_examples if generate_examples is None else generate_examples
+        )
         return self.strategy_impl.generate(
             doc,
             instructions=instructions,
             max_fields=max_fields,
+            generate_examples=effective_examples,
         )
 
 
@@ -130,6 +142,7 @@ def discover_schema(
     strategy: StrategyType | str | SchemaStrategy,
     instructions: str | None = None,
     max_fields: int | None = None,
+    generate_examples: bool | None = None,
     model_id: str = DEFAULT_MODEL_ID,
     api_key: str | None = None,
     model_url: str | None = None,
@@ -150,11 +163,13 @@ def discover_schema(
         model=model,
         llm_caller=llm_caller,
         max_sample_chars=max_sample_chars,
+        generate_examples=generate_examples,
     )
     return generator.generate(
         document,
         instructions=instructions,
         max_fields=max_fields,
+        generate_examples=generate_examples,
     )
 
 
@@ -167,4 +182,5 @@ __all__ = [
     "StrategyType",
     "VALID_STRATEGIES",
     "discover_schema",
+    "filter_grounded_examples",
 ]

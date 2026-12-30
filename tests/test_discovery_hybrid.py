@@ -52,3 +52,29 @@ def test_hybrid_strategy_passes_deterministic_cues_to_llm(tmp_path: Path) -> Non
 
     assert schema.name == "commercial_invoice"
     assert [f.name for f in schema.fields] == ["invoice_number", "due_date", "line_item_amount"]
+
+
+def test_hybrid_strategy_falls_back_to_deterministic_examples_for_ollama() -> None:
+    def fake_llm_no_examples(prompt: str) -> str:
+        assert '"examples"' in prompt
+        return json.dumps(
+            {
+                "name": "invoice",
+                "description": "Invoice",
+                "prompt_description": "Extract invoice fields.",
+                "fields": [
+                    {"name": "invoice_number", "type": "string", "required": True},
+                ],
+                "examples": [],
+            }
+        )
+
+    schema = discover_schema(
+        "Invoice Number: INV-505\nTotal: $99.00\n",
+        strategy="hybrid",
+        model_id="gemma2:2b",
+        llm_caller=fake_llm_no_examples,
+    )
+    assert len(schema.examples) == 1
+    assert any(e.text == "INV-505" for e in schema.examples[0].extractions)
+

@@ -26,6 +26,8 @@ from doc_extraction.models import (
     UnsupportedDocumentFormatError,
 )
 
+from doc_extraction.providers import provider_supports_output_schema
+
 __version__ = "0.1.0"
 
 __all__ = [
@@ -54,4 +56,5 @@ __all__ = [
     "discover_schema",
     "extract",
     "load_document",
+    "provider_supports_output_schema",
 ]

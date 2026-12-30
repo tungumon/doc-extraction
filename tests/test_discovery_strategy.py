@@ -42,6 +42,7 @@ def test_strategy_resolution_and_custom_strategy_injection() -> None:
             *,
             instructions: str | None = None,
             max_fields: int | None = None,
+            generate_examples: bool | None = None,
         ) -> ExtractionSchema:
             return ExtractionSchema(
                 name="custom",

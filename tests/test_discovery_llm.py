@@ -69,3 +69,49 @@ def test_llm_strategy_supports_injected_langextract_model() -> None:
     schema = discover_schema("Acme Corp announced a new product today.", strategy=strategy)
     assert schema.name == "press_release"
     assert schema.fields[0].name == "company"
+
+
+def test_llm_strategy_auto_enables_examples_for_ollama_and_filters_ungrounded() -> None:
+    captured_prompts: list[str] = []
+
+    def fake_llm(prompt: str) -> str:
+        captured_prompts.append(prompt)
+        return json.dumps(
+            {
+                "name": "invoice",
+                "description": "Invoice document",
+                "prompt_description": "Extract invoice fields.",
+                "fields": [
+                    {"name": "invoice_number", "type": "string", "required": True},
+                    {"name": "vendor", "type": "string", "required": False},
+                ],
+                "examples": [
+                    {
+                        "text": "Invoice INV-88 from Acme Corp.",
+                        "extractions": [
+                            {"field": "vendor", "text": "Acme Corp"},
+                            {"field": "invoice_number", "text": "INV-88"},
+                            {"field": "vendor", "text": "Paraphrased Hallucination"},
+                        ],
+                    },
+                    {
+                        "text": "Empty example text",
+                        "extractions": [
+                            {"field": "vendor", "text": "Not Present At All"},
+                        ],
+                    },
+                ],
+            }
+        )
+
+    schema = discover_schema(
+        "Invoice INV-88 from Acme Corp.",
+        strategy="llm",
+        model_id="gemma2:2b",
+        llm_caller=fake_llm,
+    )
+    assert '"examples"' in captured_prompts[0]
+    assert len(schema.examples) == 1
+    # Ungrounded extraction dropped; remaining extractions ordered by appearance
+    assert [e.text for e in schema.examples[0].extractions] == ["INV-88", "Acme Corp"]
+

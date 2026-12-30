@@ -30,6 +30,7 @@ class HybridStrategy:
         model: Any | None = None,
         llm_caller: Callable[[str], str] | None = None,
         max_sample_chars: int = DEFAULT_MAX_SAMPLE_CHARS,
+        generate_examples: bool | None = None,
     ) -> None:
         self.deterministic_strategy = deterministic_strategy or DeterministicStrategy()
         self.llm_strategy = llm_strategy or LLMStrategy(
@@ -41,6 +42,7 @@ class HybridStrategy:
             model=model,
             llm_caller=llm_caller,
             max_sample_chars=max_sample_chars,
+            generate_examples=generate_examples,
         )
 
     def generate(
@@ -49,11 +51,16 @@ class HybridStrategy:
         *,
         instructions: str | None = None,
         max_fields: int | None = None,
+        generate_examples: bool | None = None,
     ) -> ExtractionSchema:
+        should_generate_examples = self.llm_strategy._should_generate_examples(
+            generate_examples
+        )
         preliminary = self.deterministic_strategy.generate(
             document,
             instructions=instructions,
             max_fields=None,
+            generate_examples=should_generate_examples,
         )
         candidate_payload = {
             "headings": document.metadata.headings,
@@ -61,9 +68,13 @@ class HybridStrategy:
             "candidate_fields": [f.model_dump() for f in preliminary.fields],
         }
         candidate_context = json.dumps(candidate_payload, indent=2)
-        return self.llm_strategy.generate(
+        schema = self.llm_strategy.generate(
             document,
             instructions=instructions,
             max_fields=max_fields,
+            generate_examples=should_generate_examples,
             candidate_context=candidate_context,
         )
+        if should_generate_examples and not schema.examples and preliminary.examples:
+            schema.examples = preliminary.examples
+        return schema

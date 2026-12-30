@@ -84,3 +84,48 @@ def test_extract_grounded_only_filters_ungrounded_items(tmp_path: Path) -> None:
     assert len(result.items) == 1
     assert result.items[0].field == "invoice_number"
     assert result.items[0].text == "INV-55"
+
+
+def test_extract_auto_omits_output_schema_for_ollama_with_examples() -> None:
+    from doc_extraction.models import SchemaExample, SchemaExampleExtraction
+
+    schema = ExtractionSchema(
+        name="invoice",
+        fields=[SchemaField(name="invoice_number", type="string")],
+        examples=[
+            SchemaExample(
+                text="Invoice INV-55 from Acme Corp.",
+                extractions=[SchemaExampleExtraction(field="invoice_number", text="INV-55")],
+            )
+        ],
+    )
+
+    with patch("doc_extraction.extractor.lx.extract", return_value=_mock_annotated_doc()) as mock_lx:
+        result = extract(
+            "Invoice INV-55 from Acme Corp due 2026-08-01.",
+            schema,
+            model_id="gemma2:2b",
+            model_url="http://localhost:11434",
+        )
+
+    kwargs = mock_lx.call_args.kwargs
+    assert "output_schema" not in kwargs
+    assert len(kwargs["examples"]) == 1
+    assert result.schema_name == "invoice"
+
+
+def test_extract_raises_clear_error_for_ollama_without_examples() -> None:
+    import pytest
+
+    schema = ExtractionSchema(
+        name="invoice",
+        fields=[SchemaField(name="invoice_number", type="string")],
+    )
+
+    with pytest.raises(ValueError, match="generate_examples=True"):
+        extract(
+            "Invoice INV-55 from Acme Corp.",
+            schema,
+            model_id="gemma2:2b",
+        )
+

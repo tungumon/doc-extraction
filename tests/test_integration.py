@@ -116,3 +116,51 @@ def test_end_to_end_html_hybrid_and_llm_strategies(tmp_path: Path) -> None:
         result = extract(html_path, hybrid_schema)
     assert result.schema_name == "project_brief"
     assert len(result.items) == 2
+
+
+def test_end_to_end_seamless_ollama_workflow() -> None:
+    raw = "Client: Acme Corp\nTerms: Net 30\n"
+
+    def fake_ollama_stage1(prompt: str) -> str:
+        assert '"examples"' in prompt
+        return json.dumps(
+            {
+                "name": "client_terms",
+                "description": "Client terms",
+                "prompt_description": "Extract client and payment terms.",
+                "fields": [
+                    {"name": "client", "type": "string", "required": True},
+                    {"name": "payment_terms", "type": "string", "required": True},
+                ],
+                "examples": [
+                    {
+                        "text": "Client: Acme Corp\nTerms: Net 30",
+                        "extractions": [
+                            {"field": "client", "text": "Acme Corp"},
+                            {"field": "payment_terms", "text": "Net 30"},
+                        ],
+                    }
+                ],
+            }
+        )
+
+    # Stage 1 automatically synthesizes grounded examples for Ollama
+    schema = discover_schema(
+        raw,
+        strategy="hybrid",
+        model_id="gemma2:2b",
+        llm_caller=fake_ollama_stage1,
+    )
+    assert len(schema.examples) == 1
+
+    # Stage 2 automatically omits output_schema and passes grounded examples
+    with patch(
+        "doc_extraction.extractor.lx.extract",
+        return_value=_make_fake_annotated(raw),
+    ) as mock_lx:
+        result = extract(raw, schema, model_id="gemma2:2b", model_url="http://localhost:11434")
+
+    assert "output_schema" not in mock_lx.call_args.kwargs
+    assert len(mock_lx.call_args.kwargs["examples"]) == 1
+    assert result.to_dict()["fields"]["client"] == ["Acme Corp"]
+

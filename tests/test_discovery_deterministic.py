@@ -51,3 +51,25 @@ def test_deterministic_strategy_respects_max_fields_and_per_doc_independence(tmp
     assert contract_names != medical_names
     assert "patient_name" in medical_names
     assert "patient_name" not in contract_names
+
+
+def test_deterministic_strategy_generates_grounded_examples_when_requested() -> None:
+    raw_doc = (
+        "Invoice Number: INV-2026-42\n"
+        "Issue Date: 2026-04-10\n"
+        "Total Due: $1,250.00\n"
+    )
+    schema_default = discover_schema(raw_doc, strategy="deterministic")
+    assert schema_default.examples == []
+
+    schema_with_examples = discover_schema(
+        raw_doc,
+        strategy="deterministic",
+        generate_examples=True,
+    )
+    assert len(schema_with_examples.examples) == 1
+    ex = schema_with_examples.examples[0]
+    assert len(ex.extractions) >= 3
+    for item in ex.extractions:
+        assert item.text in ex.text
+
