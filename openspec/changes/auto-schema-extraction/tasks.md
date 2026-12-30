@@ -19,10 +19,10 @@
 
 ## 4. Stage 1: Schema Discovery (`schema-discovery`)
 
-- [ ] 4.1 Implement the `SchemaStrategy` interface, `StrategyType` (`deterministic`, `llm`, `hybrid`), and `SchemaGenerator` / `discover_schema(document, *, strategy, ...)` enforcing explicit strategy selection (raising on missing/invalid strategy); verify with `pytest tests/test_discovery_strategy.py`.
-- [ ] 4.2 Implement `DeterministicStrategy` (`src/doc_extraction/discovery/deterministic.py`) using zero-LLM heuristics (structural cues, `Key: Value` patterns, regex entity detection, keyword extraction) and verify offline execution with no API keys in `pytest tests/test_discovery_deterministic.py`.
-- [ ] 4.3 Implement `LLMStrategy` (`src/doc_extraction/discovery/llm.py`) using `langextract`'s model/provider ecosystem with long-document sampling and optional caller `instructions`/`max_fields`; verify with mocked LLM unit tests in `tests/test_discovery_llm.py`.
-- [ ] 4.4 Implement `HybridStrategy` (`src/doc_extraction/discovery/hybrid.py`) running `DeterministicStrategy` first and passing its structural cues and candidates into `LLMStrategy` for refinement; verify with mocked LLM unit tests in `tests/test_discovery_hybrid.py`.
+- [x] 4.1 Implement the `SchemaStrategy` interface, `StrategyType` (`deterministic`, `llm`, `hybrid`), and `SchemaGenerator` / `discover_schema(document, *, strategy, ...)` enforcing explicit strategy selection (raising on missing/invalid strategy); verify with `pytest tests/test_discovery_strategy.py`.
+- [x] 4.2 Implement `DeterministicStrategy` (`src/doc_extraction/discovery/deterministic.py`) using zero-LLM heuristics (structural cues, `Key: Value` patterns, regex entity detection, keyword extraction) and verify offline execution with no API keys in `pytest tests/test_discovery_deterministic.py`.
+- [x] 4.3 Implement `LLMStrategy` (`src/doc_extraction/discovery/llm.py`) using `langextract`'s model/provider ecosystem with long-document sampling and optional caller `instructions`/`max_fields`; verify with mocked LLM unit tests in `tests/test_discovery_llm.py`.
+- [x] 4.4 Implement `HybridStrategy` (`src/doc_extraction/discovery/hybrid.py`) running `DeterministicStrategy` first and passing its structural cues and candidates into `LLMStrategy` for refinement; verify with mocked LLM unit tests in `tests/test_discovery_hybrid.py`.
 
 ## 5. Stage 2: Decoupled Extraction (`document-extraction`)
 
