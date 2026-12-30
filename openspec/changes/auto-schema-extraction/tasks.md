@@ -26,9 +26,9 @@
 
 ## 5. Stage 2: Decoupled Extraction (`document-extraction`)
 
-- [ ] 5.1 Implement `Extractor` and `extract(document, schema, ...)` in `src/doc_extraction/extractor.py` delegating to `langextract.extract`, supporting Stage 1 bypass with custom or disk-loaded schemas, preserving source grounding (`char_interval`), and passing through `langextract` provider options; verify with mocked `langextract` tests in `tests/test_extractor.py`.
-- [ ] 5.2 Implement `ExtractionResult` serialization helpers (`to_dict()`, `to_json(path=None)`, `to_csv(path=None)`) for in-memory inspection and disk export; verify with `pytest tests/test_result_adapters.py`.
-- [ ] 5.3 Export the public library API in `src/doc_extraction/__init__.py` and document library usage examples (Stage 1 -> edit -> Stage 2, Stage 1 bypass, JSON/CSV disk export) in `README.md`; verify imports and documented snippets with `pytest tests/test_public_api.py`.
+- [x] 5.1 Implement `Extractor` and `extract(document, schema, ...)` in `src/doc_extraction/extractor.py` delegating to `langextract.extract`, supporting Stage 1 bypass with custom or disk-loaded schemas, preserving source grounding (`char_interval`), and passing through `langextract` provider options; verify with mocked `langextract` tests in `tests/test_extractor.py`.
+- [x] 5.2 Implement `ExtractionResult` serialization helpers (`to_dict()`, `to_json(path=None)`, `to_csv(path=None)`) for in-memory inspection and disk export; verify with `pytest tests/test_result_adapters.py`.
+- [x] 5.3 Export the public library API in `src/doc_extraction/__init__.py` and document library usage examples (Stage 1 -> edit -> Stage 2, Stage 1 bypass, JSON/CSV disk export) in `README.md`; verify imports and documented snippets with `pytest tests/test_public_api.py`.
 
 ## 6. End-to-End Integration & Validation
 
