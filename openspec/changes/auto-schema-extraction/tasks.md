@@ -13,9 +13,9 @@
 
 ## 3. Schema Adapters & Persistence (`schema-adapters`)
 
-- [ ] 3.1 Implement `ExtractionSchema.to_json(path=None)` and `ExtractionSchema.from_json(source)` supporting in-memory JSON Schema serialization, disk export, and lossless round-trip reloading; verify with `pytest tests/test_schema_json_adapter.py`.
-- [ ] 3.2 Implement `ExtractionSchema.to_csv(path=None)` and `ExtractionSchema.from_csv(source)` supporting tabular CSV serialization, disk export, and round-trip reloading; verify with `pytest tests/test_schema_csv_adapter.py`.
-- [ ] 3.3 Implement `ExtractionSchema.to_langextract()` producing a valid `LangExtractConfig` (`prompt_description`, `output_schema`, and `langextract.data.ExampleData` list) and verifying programmatic edits to `ExtractionSchema` propagate to all adapters; verify with `pytest tests/test_schema_langextract_adapter.py`.
+- [x] 3.1 Implement `ExtractionSchema.to_json(path=None)` and `ExtractionSchema.from_json(source)` supporting in-memory JSON Schema serialization, disk export, and lossless round-trip reloading; verify with `pytest tests/test_schema_json_adapter.py`.
+- [x] 3.2 Implement `ExtractionSchema.to_csv(path=None)` and `ExtractionSchema.from_csv(source)` supporting tabular CSV serialization, disk export, and round-trip reloading; verify with `pytest tests/test_schema_csv_adapter.py`.
+- [x] 3.3 Implement `ExtractionSchema.to_langextract()` producing a valid `LangExtractConfig` (`prompt_description`, `output_schema`, and `langextract.data.ExampleData` list) and verifying programmatic edits to `ExtractionSchema` propagate to all adapters; verify with `pytest tests/test_schema_langextract_adapter.py`.
 
 ## 4. Stage 1: Schema Discovery (`schema-discovery`)
 
