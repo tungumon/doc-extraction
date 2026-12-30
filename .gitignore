@@ -1,0 +1,61 @@
+# Dot folders (AI agents, IDEs, editors, caches, virtualenvs, etc.)
+.agent/
+.agents/
+.*/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS & editor files
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Logs & temporary files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+tmp/
+temp/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+venv/
+env/
+ENV/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node.js / JavaScript / TypeScript
+node_modules/
+*.tsbuildinfo
+
+# Build & distribution outputs
+build/
+dist/
+out/
+coverage/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
